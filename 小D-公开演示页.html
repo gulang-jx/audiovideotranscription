@@ -1,0 +1,339 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>小D · 音视频转录整理助手 — 公开演示</title>
+<meta name="description" content="小D：把播客/视频/会议录音，变成干净可读的飞书文档。本页面为公开演示，不连接任何真实服务，不处理真实数据。">
+<style>
+  :root{
+    --bg:#0b1020; --bg2:#111a33; --card:#151f3d; --card2:#1a2648;
+    --line:#24325c; --txt:#e8edf7; --sub:#9aa8c9; --dim:#6b7aa0;
+    --acc:#4f8cff; --acc2:#7c5cff; --ok:#2ecc71; --warn:#f5a623; --err:#ff5c7a;
+    --shadow:0 8px 30px rgba(0,0,0,.35);
+  }
+  *{margin:0;padding:0;box-sizing:border-box}
+  body{background:radial-gradient(1200px 600px at 20% -10%,#16224a 0%,var(--bg) 55%);color:var(--txt);
+    font-family:"PingFang SC","Microsoft YaHei","Noto Sans SC",system-ui,sans-serif;line-height:1.7;min-height:100vh}
+  .wrap{max-width:1080px;margin:0 auto;padding:0 20px}
+  /* ── Nav ─────────────────────────── */
+  nav{position:sticky;top:0;backdrop-filter:blur(12px);background:rgba(11,16,32,.75);border-bottom:1px solid var(--line);z-index:50}
+  nav .wrap{display:flex;align-items:center;justify-content:space-between;height:60px}
+  .brand{display:flex;align-items:center;gap:10px;font-weight:700;font-size:17px}
+  .logo{width:34px;height:34px;border-radius:9px;background:linear-gradient(135deg,var(--acc),var(--acc2));
+    display:flex;align-items:center;justify-content:center;font-weight:800;color:#fff;box-shadow:0 4px 14px rgba(79,140,255,.4)}
+  nav a{color:var(--sub);text-decoration:none;font-size:14px;margin-left:22px;transition:.2s}
+  nav a:hover{color:var(--txt)}
+  .tag{font-size:12px;color:var(--dim);border:1px solid var(--line);padding:3px 10px;border-radius:999px}
+  /* ── Hero ────────────────────────── */
+  header.hero{padding:70px 0 30px;text-align:center}
+  .badge{display:inline-block;font-size:13px;color:var(--acc);border:1px solid var(--acc);padding:4px 14px;border-radius:999px;margin-bottom:18px;letter-spacing:.5px}
+  h1{font-size:clamp(30px,5vw,48px);font-weight:800;letter-spacing:-.5px;line-height:1.25}
+  h1 em{font-style:normal;background:linear-gradient(90deg,var(--acc),var(--acc2));-webkit-background-clip:text;background-clip:text;color:transparent}
+  .sub{margin:16px auto 0;max-width:640px;color:var(--sub);font-size:16px}
+  .metric{display:flex;gap:0;justify-content:center;margin:34px 0 8px;flex-wrap:wrap}
+  .metric .cell{padding:18px 34px;text-align:center;position:relative}
+  .metric .cell+.cell::before{content:"";position:absolute;left:0;top:20%;height:60%;width:1px;background:var(--line)}
+  .metric .num{font-size:32px;font-weight:800;color:var(--acc)}
+  .metric .lbl{font-size:13px;color:var(--dim);margin-top:2px}
+  .cta-row{margin:26px 0 10px;display:flex;gap:14px;justify-content:center;flex-wrap:wrap}
+  .btn{display:inline-flex;align-items:center;gap:8px;padding:12px 26px;border-radius:12px;font-size:15px;font-weight:600;text-decoration:none;cursor:pointer;border:none;transition:.2s}
+  .btn.primary{background:linear-gradient(135deg,var(--acc),var(--acc2));color:#fff;box-shadow:0 6px 20px rgba(79,140,255,.35)}
+  .btn.primary:hover{transform:translateY(-2px);box-shadow:0 10px 28px rgba(79,140,255,.45)}
+  .btn.ghost{background:transparent;color:var(--txt);border:1px solid var(--line)}
+  .btn.ghost:hover{border-color:var(--acc);color:var(--acc)}
+  /* ── Demo / Chat ─────────────────── */
+  section.demo{margin:40px 0}
+  .demo-card{background:var(--card);border:1px solid var(--line);border-radius:20px;box-shadow:var(--shadow);overflow:hidden}
+  .demo-head{display:flex;align-items:center;justify-content:space-between;padding:14px 22px;border-bottom:1px solid var(--line);background:var(--card2)}
+  .demo-head .dots{display:flex;gap:6px}
+  .demo-head .dots i{width:11px;height:11px;border-radius:50%;display:block}
+  .demo-head .dots i:nth-child(1){background:#ff5f57}.demo-head .dots i:nth-child(2){background:#febc2e}.demo-head .dots i:nth-child(3){background:#28c840}
+  .demo-title{font-size:14px;color:var(--sub)}
+  .chat{min-height:420px;max-height:560px;overflow-y:auto;padding:24px;display:flex;flex-direction:column;gap:16px;scroll-behavior:smooth}
+  .msg{max-width:82%;padding:12px 16px;border-radius:14px;font-size:14.5px;white-space:pre-wrap;word-break:break-word;animation:pop .3s ease}
+  @keyframes pop{from{opacity:0;transform:translateY(8px)}to{opacity:1;transform:none}}
+  .msg.user{align-self:flex-end;background:linear-gradient(135deg,var(--acc),var(--acc2));color:#fff;border-bottom-right-radius:4px}
+  .msg.bot{align-self:flex-start;background:var(--card2);border:1px solid var(--line);border-bottom-left-radius:4px}
+  .msg.sys{align-self:center;font-size:12px;color:var(--dim);background:transparent;border:none;text-align:center}
+  .msg .link{color:var(--acc);word-break:break-all}
+  /* progress */
+  .step{display:flex;align-items:center;gap:10px;margin:6px 0;font-size:13.5px;color:var(--sub)}
+  .step .ico{width:22px;height:22px;border-radius:50%;border:2px solid var(--line);display:flex;align-items:center;justify-content:center;font-size:11px;flex:none;transition:.3s}
+  .step.on .ico{border-color:var(--acc);color:var(--acc);animation:spin 1.2s linear infinite}
+  @keyframes spin{to{transform:rotate(360deg)}}
+  .step.done .ico{border-color:var(--ok);color:var(--ok)}
+  .step.done{color:var(--txt)}
+  .bar{height:5px;background:var(--line);border-radius:99px;overflow:hidden;margin:10px 0}
+  .bar i{display:block;height:100%;width:0;background:linear-gradient(90deg,var(--acc),var(--acc2));transition:width .3s;border-radius:99px}
+  /* feishu doc preview */
+  .doc{background:#fff;color:#1f2329;border-radius:14px;padding:26px 30px;box-shadow:0 6px 24px rgba(0,0,0,.25);font-family:"PingFang SC","Microsoft YaHei",sans-serif}
+  .doc .d-head{display:flex;align-items:center;gap:8px;border-bottom:1px solid #e5e6eb;padding-bottom:12px;margin-bottom:14px;font-weight:700;font-size:15px}
+  .doc h4{font-size:17px;margin:16px 0 6px;color:#1f2329}
+  .doc h4::before{content:"▍";color:var(--acc);margin-right:4px}
+  .doc p{font-size:14px;color:#4e5969;margin:4px 0}
+  .doc .hl{background:linear-gradient(transparent 55%,#ffe38f 55%);font-weight:600;color:#1f2329}
+  .doc .chip{display:inline-block;font-size:12px;background:#e8f3ff;color:var(--acc);border-radius:6px;padding:1px 8px;margin-right:6px}
+  .doc .foot{font-size:12px;color:#86909c;border-top:1px dashed #e5e6eb;margin-top:14px;padding-top:10px}
+  .input-row{display:flex;gap:10px;padding:16px 22px;border-top:1px solid var(--line);background:var(--card2)}
+  .input-row input{flex:1;background:var(--bg);border:1px solid var(--line);color:var(--txt);border-radius:12px;padding:11px 16px;font-size:14px;outline:none;transition:.2s}
+  .input-row input:focus{border-color:var(--acc)}
+  .input-row input::placeholder{color:var(--dim)}
+  .input-row button{background:linear-gradient(135deg,var(--acc),var(--acc2));color:#fff;border:none;border-radius:12px;padding:0 22px;font-size:14px;font-weight:600;cursor:pointer;transition:.2s}
+  .input-row button:hover{filter:brightness(1.1)}
+  .input-row button:disabled{opacity:.4;cursor:not-allowed}
+  .quick{padding:0 22px 16px;display:flex;gap:8px;flex-wrap:wrap}
+  .quick button{font-size:12.5px;color:var(--sub);background:transparent;border:1px dashed var(--line);border-radius:999px;padding:5px 13px;cursor:pointer;transition:.2s}
+  .quick button:hover{color:var(--acc);border-color:var(--acc)}
+  /* ── Sections ────────────────────── */
+  section{padding:56px 0}
+  section h2{font-size:26px;font-weight:800;text-align:center;margin-bottom:8px}
+  section .lead{text-align:center;color:var(--sub);font-size:15px;margin-bottom:36px}
+  .grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(240px,1fr));gap:18px}
+  .cell2{background:var(--card);border:1px solid var(--line);border-radius:16px;padding:22px;transition:.25s}
+  .cell2:hover{transform:translateY(-3px);border-color:var(--acc);box-shadow:0 10px 28px rgba(0,0,0,.3)}
+  .cell2 .ic{font-size:26px;margin-bottom:10px}
+  .cell2 h3{font-size:16px;margin-bottom:6px}
+  .cell2 p{font-size:13.5px;color:var(--sub)}
+  .cell2 .meta{font-size:12px;color:var(--dim);margin-top:8px}
+  .flow{display:flex;flex-wrap:wrap;gap:10px;justify-content:center;margin-top:8px}
+  .fstep{display:flex;align-items:center;gap:10px;background:var(--card);border:1px solid var(--line);border-radius:999px;padding:9px 18px;font-size:13.5px;color:var(--sub)}
+  .fstep b{color:var(--acc);font-size:12px}
+  .farrow{color:var(--dim)}
+  .cols2{display:grid;grid-template-columns:1fr 1fr;gap:18px}
+  @media(max-width:820px){.cols2{grid-template-columns:1fr}}
+  .list{background:var(--card);border:1px solid var(--line);border-radius:16px;padding:10px 6px}
+  .list .li{display:flex;gap:12px;padding:11px 16px;border-radius:10px;font-size:14px;align-items:flex-start}
+  .list .li .x{flex:none;width:22px;height:22px;border-radius:50%;display:flex;align-items:center;justify-content:center;font-size:12px;margin-top:2px}
+  .list .li.no .x{background:rgba(255,92,122,.15);color:var(--err)}
+  .list .li.yes .x{background:rgba(46,204,113,.15);color:var(--ok)}
+  .list .li b{color:var(--txt)}
+  .list .li span{color:var(--sub);font-size:13.5px}
+  .warnband{background:linear-gradient(135deg,rgba(245,166,35,.12),rgba(255,92,122,.08));border:1px solid rgba(245,166,35,.35);border-radius:16px;padding:18px 22px;font-size:14px;color:var(--sub);margin-top:26px;text-align:center}
+  .warnband b{color:var(--warn)}
+  /* ── Footer ──────────────────────── */
+  footer{border-top:1px solid var(--line);padding:34px 0 50px;text-align:center;color:var(--dim);font-size:13px;margin-top:20px}
+  footer .demo-badge{display:inline-block;background:rgba(46,204,113,.1);color:var(--ok);border:1px solid rgba(46,204,113,.35);padding:6px 16px;border-radius:999px;font-size:13px;margin-bottom:14px;font-weight:600}
+</style>
+</head>
+<body>
+
+<!-- Nav -->
+<nav>
+  <div class="wrap">
+    <div class="brand"><div class="logo">D</div>小D · Agent</div>
+    <div style="display:flex;align-items:center">
+      <a href="#demo">在线演示</a>
+      <a href="#cap">能力</a>
+      <a href="#flow">流程</a>
+      <a href="#bound">边界</a>
+      <span class="tag">公开演示版</span>
+    </div>
+  </div>
+</nav>
+
+<!-- Hero -->
+<header class="hero">
+  <div class="wrap">
+    <div class="badge">🤖 音视频转录整理 Agent · 小D</div>
+    <h1>发一个链接，<br><em>10 分钟</em>拿回一份干净的文档</h1>
+    <p class="sub">把播客、视频、会议录音，自动变成「按主题分段、带标题、重点加粗」的飞书文档。本页面为公开演示，不处理真实数据、不连接任何服务。</p>
+    <div class="metric">
+      <div class="cell"><div class="num">2h → 10min</div><div class="lbl">单期人工耗时 → 自动耗时</div></div>
+      <div class="cell"><div class="num">4 类</div><div class="lbl">支持输入来源</div></div>
+      <div class="cell"><div class="num">0</div><div class="lbl">API / 权限暴露</div></div>
+    </div>
+    <div class="cta-row">
+      <a class="btn primary" href="#demo">▶ 体验演示</a>
+      <a class="btn ghost" href="#cap">查看能力与边界</a>
+    </div>
+  </div>
+</header>
+
+<!-- Demo -->
+<section class="demo" id="demo">
+  <div class="wrap">
+    <div class="demo-card">
+      <div class="demo-head">
+        <div class="brand" style="font-size:14px"><div class="logo" style="width:26px;height:26px;font-size:13px">D</div>小D · 转录整理助手</div>
+        <div class="demo-title">在线演示（模拟）</div>
+        <div class="dots"><i></i><i></i><i></i></div>
+      </div>
+      <div class="chat" id="chat"></div>
+      <div class="quick" id="quick">
+        <button onclick="demoQuick(0)">播客链接</button>
+        <button onclick="demoQuick(1)">B站视频</button>
+        <button onclick="demoQuick(2)">会议录音</button>
+        <button onclick="demoQuick(3)">本地音频</button>
+      </div>
+      <div class="input-row">
+        <input id="inp" placeholder="粘贴链接或文件路径，试试效果（模拟处理，不会真的下载）" onkeydown="if(event.key==='Enter')demoSend()">
+        <button id="sendbtn" onclick="demoSend()">发送</button>
+      </div>
+    </div>
+  </div>
+</section>
+
+<!-- Capability -->
+<section id="cap">
+  <div class="wrap">
+    <h2>能做什么</h2>
+    <p class="lead">四类输入，一条流水线，一个交付物</p>
+    <div class="grid">
+      <div class="cell2"><div class="ic">🎙️</div><h3>播客</h3><p>小宇宙等播客分享链接，自动下载、转写、整理。</p><div class="meta">输入：分享 URL</div></div>
+      <div class="cell2"><div class="ic">🎬</div><h3>视频</h3><p>YouTube / B站公开视频，提取音轨后转写整理。</p><div class="meta">输入：视频 URL</div></div>
+      <div class="cell2"><div class="ic">🗣️</div><h3>会议 / 妙记</h3><p>飞书妙记、会议录音，转成可读的纪要与重点。</p><div class="meta">输入：会议 ID / 妙记链接</div></div>
+      <div class="cell2"><div class="ic">📁</div><h3>本地音频</h3><p>直接投喂本地文件，快速产出整理稿。</p><div class="meta">输入：.mp3 / .m4a / .wav 路径</div></div>
+    </div>
+  </div>
+</section>
+
+<!-- Flow -->
+<section id="flow" style="background:var(--bg2)">
+  <div class="wrap">
+    <h2>工作流程</h2>
+    <p class="lead">从链接到文档，五步全自动</p>
+    <div class="flow">
+      <div class="fstep"><b>1</b>接收链接 / 文件</div><span class="farrow">→</span>
+      <div class="fstep"><b>2</b>下载音视频</div><span class="farrow">→</span>
+      <div class="fstep"><b>3</b>语音转文字</div><span class="farrow">→</span>
+      <div class="fstep"><b>4</b>分段 · 加标题 · 去口水话</div><span class="farrow">→</span>
+      <div class="fstep"><b>5</b>生成飞书文档</div>
+    </div>
+    <div class="grid" style="margin-top:26px">
+      <div class="cell2"><div class="ic">✅</div><h3>质量标准</h3><p>转录完整无漏转；分段合理、标题贴切；重点已加粗；无时间戳、无口水话。</p></div>
+      <div class="cell2"><div class="ic">🔄</div><h3>自检规则</h3><p>时长对得上、段落有标题、无残留时间戳、疑似错字标记待人工复核。</p></div>
+    </div>
+  </div>
+</section>
+
+<!-- Boundary -->
+<section id="bound">
+  <div class="wrap">
+    <h2>能力边界</h2>
+    <p class="lead">清楚地知道自己不做什么，比能做什么更重要</p>
+    <div class="cols2">
+      <div class="list">
+        <div class="li no"><div class="x">✕</div><div><b>不碰付费内容</b><br><span>需要登录或付费的内容无法处理</span></div></div>
+        <div class="li no"><div class="x">✕</div><div><b>不编造转写</b><br><span>听不清的内容如实标注，绝不猜测</span></div></div>
+        <div class="li no"><div class="x">✕</div><div><b>不写密钥</b><br><span>App Secret 等敏感信息绝不进入文档或聊天</span></div></div>
+        <div class="li no"><div class="x">✕</div><div><b>不做校对</b><br><span>人名/术语可能有 ASR 错字，重要内容需人工复核</span></div></div>
+        <div class="li no"><div class="x">✕</div><div><b>不处理超长音频</b><br><span>超过 2 小时建议先分段</span></div></div>
+      </div>
+      <div class="list">
+        <div class="li yes"><div class="x">✓</div><div><b>只读输入</b><br><span>只读取你提供的链接或文件，不扫描其他内容</span></div></div>
+        <div class="li yes"><div class="x">✓</div><div><b>按需交付</b><br><span>输出一份文档链接，原始音频不长期留存</span></div></div>
+        <div class="li yes"><div class="x">✓</div><div><b>人工兜底</b><br><span>权限失败、转写存疑等场景交回人工处理</span></div></div>
+        <div class="li yes"><div class="x">✓</div><div><b>可审计</b><br><span>每个环节有明确判断标准与异常处理</span></div></div>
+        <div class="li yes"><div class="x">✓</div><div><b>随时暂停</b><br><span>任何不确定，先问人，不擅自继续</span></div></div>
+      </div>
+    </div>
+    <div class="warnband">
+      ⚠️ <b>本页面为公开演示</b>：所有对话与处理过程均为前端模拟，不连接任何真实服务，不调用任何 API，不接收真实文件。点击发送不会产生任何数据处理行为。
+    </div>
+  </div>
+</section>
+
+<footer>
+  <div class="wrap">
+    <div class="demo-badge">✅ 纯前端演示 · 零后端 · 零数据 · 零权限</div>
+    <p>小D · 音视频转录整理助手 — 公开演示页</p>
+    <p style="margin-top:6px">本页面仅用于展示 Agent 的功能、规范与能力边界，不代表真实服务可用。</p>
+  </div>
+</footer>
+
+<script>
+// ── 演示数据（全部为前端模拟）──────────────────────────────
+const PRESETS = [
+  {name:"播客链接", type:"🎙️ 小宇宙播客", src:"https://www.xiaoyuzhoufm.com/episode/65f1a2c8d4e5f6a7b8c9d0e1", dur:"48 分钟"},
+  {name:"B站视频", type:"🎬 B站视频", src:"https://www.bilibili.com/video/BV1GJ411x7h7", dur:"22 分钟"},
+  {name:"会议录音", type:"🗣️ 飞书妙记", src:"https://shengcaiyoushu01.feishu.cn/minutes/obcn123456789", dur:"35 分钟"},
+  {name:"本地音频", type:"📁 本地文件", src:"D:\\工作\\周会录音-2026-08-20.m4a", dur:"41 分钟"},
+];
+const chatEl = document.getElementById('chat');
+const inpEl = document.getElementById('inp');
+const btnEl = document.getElementById('sendbtn');
+let busy = false;
+
+function push(cls, html){
+  const m = document.createElement('div');
+  m.className = 'msg ' + cls;
+  m.innerHTML = html;
+  chatEl.appendChild(m);
+  chatEl.scrollTop = chatEl.scrollHeight;
+  return m;
+}
+function wait(ms){ return new Promise(r=>setTimeout(r,ms)); }
+
+async function demoQuick(i){
+  if(busy) return;
+  const p = PRESETS[i];
+  inpEl.value = p.src;
+  await demoRun(p);
+}
+
+async function demoSend(){
+  const v = inpEl.value.trim();
+  if(!v || busy) return;
+  const type = v.includes('xiaoyuzhou') ? '🎙️ 小宇宙播客'
+    : v.includes('bilibili') || v.includes('youtu') ? '🎬 视频'
+    : v.includes('minutes') || v.includes('feishu.cn') ? '🗣️ 飞书妙记'
+    : '📁 本地音频';
+  const dur = (Math.random()*30+15|0) + ' 分钟';
+  await demoRun({type, src:v, dur});
+}
+
+async function demoRun(p){
+  busy = true; btnEl.disabled = true;
+  push('user', '请帮我转录并整理这个链接：<br><span class="link">' + p.src + '</span>');
+  await wait(500);
+  push('bot', '收到 ✅ 已识别来源：<b>' + p.type + '</b>（约 ' + p.dur + '）\n开始处理，请稍等…');
+  await wait(600);
+
+  // 步骤动画
+  const steps = ['下载音视频','提取音频','语音转文字','分段整理','生成飞书文档'];
+  const box = push('bot','');
+  const rows = steps.map(s=>`<div class="step" id="st_${s}"><div class="ico">✓</div>${s}</div>`).join('');
+  box.innerHTML = rows + '<div class="bar" style="margin-top:12px"><i id="progbar"></i></div>';
+  const bar = document.getElementById('progbar');
+  let prog = 0;
+  for(let i=0;i<steps.length;i++){
+    document.getElementById('st_'+steps[i]).classList.add('on');
+    const t0 = Date.now();
+    while(Date.now()-t0 < 900){
+      prog = Math.min(100, prog + (i+1)*4);
+      bar.style.width = prog + '%';
+      await wait(60);
+    }
+    document.getElementById('st_'+steps[i]).classList.remove('on');
+    document.getElementById('st_'+steps[i]).classList.add('done');
+  }
+  bar.style.width = '100%';
+  await wait(400);
+
+  // 输出文档预览
+  const doc = push('bot',
+    '<div class="doc">' +
+      '<div class="d-head">📄 ' + p.type + ' · 整理稿（模拟预览）</div>' +
+      '<h4>开场与背景</h4><p>本期围绕<span class="hl">自动化工具如何替代重复劳动</span>展开，嘉宾分享了三个真实案例。</p>' +
+      '<h4>核心观点</h4><p>第 1 步：先梳理<span class="hl">高频重复动作</span>；第 2 步：用脚本或 Agent 承接；第 3 步：保留人工兜底环节。</p>' +
+      '<p><span class="chip">重点</span>凡是超过 2 小时的人工整理，都值得自动化。</p>' +
+      '<h4>实操建议</h4><p>建议从<span class="hl">周报、转录、数据汇总</span>三类场景入手，见效最快。</p>' +
+      '<h4>结尾问答</h4><p>回答听众提问：工具选型、成本、以及人工校对的重要性。</p>' +
+      '<div class="foot">模拟输出 · 无时间戳 · 无口水话 · 已分段加标题 · 请人工校对关键人名与术语</div>' +
+    '</div>'
+  );
+  await wait(400);
+  push('bot','✅ 完成！文档已就绪：<span class="link">https://shengcaiyoushu01.feishu.cn/wiki/NtlDwtXShi…</span>\n（演示模式：以上为模拟效果，不会真实创建文档）');
+  busy = false; btnEl.disabled = false;
+  chatEl.scrollTop = chatEl.scrollHeight;
+}
+
+// 开场白
+(function(){
+  push('bot','你好，我是<b>小D</b>，音视频转录整理助手 🤖\n把播客 / 视频 / 会议录音变成干净可读的飞书文档。');
+  wait(600).then(()=>push('bot','这是<b>公开演示模式</b>：点下方快捷按钮或粘贴任意链接，体验完整处理流程（纯前端模拟）。'));
+})();
+</script>
+</body>
+</html>
